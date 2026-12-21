@@ -161,7 +161,29 @@ Start mode inside Tanoby Key.
 
 ## Glass Workshop
 
-Automatically collects ashes on [Route 113](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_113) for easy obtaining of [White Flute](https://bulbapedia.bulbagarden.net/wiki/White_Flute).
+Collects volcanic ash on [Route 113](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_113) and has the glassblower make the items you choose.
+
+When the mode starts, a window asks what the glassblower should make:
+
+| Item                                                                       | Ashes |
+| :------------------------------------------------------------------------- | ----: |
+| [Blue Flute](https://bulbapedia.bulbagarden.net/wiki/Blue_Flute)           |   250 |
+| [Yellow Flute](https://bulbapedia.bulbagarden.net/wiki/Yellow_Flute)       |   500 |
+| [Red Flute](https://bulbapedia.bulbagarden.net/wiki/Red_Flute)             |   500 |
+| [White Flute](https://bulbapedia.bulbagarden.net/wiki/White_Flute)         |  1000 |
+| [Black Flute](https://bulbapedia.bulbagarden.net/wiki/Black_Flute)         |  1000 |
+| [Pretty Chair](https://bulbapedia.bulbagarden.net/wiki/Decoration) (PC)    |  6000 |
+| [Pretty Desk](https://bulbapedia.bulbagarden.net/wiki/Decoration) (PC)     |  8000 |
+| Ashes only: collects ashes until the Soot Sack holds the number you choose |       |
+
+![image](../images/glass_workshop_choice.png)
+
+A second window asks how many, and shows how many ashes that takes. The bot walks the ash-covered grass (about 100
+ashes per lap), then talks to the glassblower and picks the item in his menu, once per item. The Soot Sack holds at
+most 9999 ashes, so bigger orders are collected and made in several rounds. It switches to Manual mode once it is done.
+
+Items that your bag (or, for the chair and the desk, your PC's decorations) has no room for can't be chosen. If the
+glassblower still has an item he made earlier, when your bag was full, the bot picks it up first.
 
 ### Requirements
 
@@ -202,7 +224,7 @@ Start bot mode anywhere inside the glass workshop.
 |                     | 🟢 Emerald   |   ✅    |    ✅    |   ✅   |   ✅    |   ✅   |   ✅    |
 | **Tanoby Key**      | 🔥 Fire Red  |   ✅    |    ✅    |   ✅   |   ✅    |   ✅   |   ✅    |
 |                     | 🌿 LeafGreen |   ✅    |    ✅    |   ✅   |   ✅    |   ✅   |   ✅    |
-| **White Flute**     | 🟥 Ruby      |   ✅    |    ✅    |   ✅   |   ✅    |   ✅   |   ✅    |
+| **Glass Workshop**  | 🟥 Ruby      |   ✅    |    ✅    |   ✅   |   ✅    |   ✅   |   ✅    |
 |                     | 🔷 Sapphire  |   ✅    |    ✅    |   ✅   |   ✅    |   ✅   |   ✅    |
 |                     | 🟢 Emerald   |   ✅    |    ✅    |   ✅   |   ✅    |   ✅   |   ✅    |
 

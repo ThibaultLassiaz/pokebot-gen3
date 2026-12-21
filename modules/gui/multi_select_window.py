@@ -1,9 +1,10 @@
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from tkinter import Canvas, PhotoImage, Toplevel, ttk
+from tkinter import Canvas, IntVar, PhotoImage, Toplevel, ttk
+from typing import Callable
 
-from rich.prompt import Prompt
+from rich.prompt import IntPrompt, Prompt
 
 from modules.console import console
 from modules.context import context
@@ -258,3 +259,105 @@ def ask_for_choice_scroll(
         time.sleep(1 / 60)
 
     return selected_value
+
+
+def ask_for_number(
+    message: str,
+    minimum: int,
+    maximum: int,
+    default: int,
+    window_title: str = "How many?",
+    sprite: Path | None = None,
+    describe: Callable[[int], str] | None = None,
+) -> int | None:
+    """
+    Displays a window asking for a whole number between `minimum` and `maximum`.
+
+    :param message: The question shown above the number field.
+    :param minimum: The lowest number that can be chosen.
+    :param maximum: The highest number that can be chosen.
+    :param default: The number the field starts with.
+    :param window_title: The title of the window.
+    :param sprite: (Optional) A picture shown next to the question.
+    :param describe: (Optional) Gives a line shown under the field for the current number, such as what it costs.
+    :return: The chosen number, or None if the window was closed.
+    """
+    default = max(minimum, min(maximum, default))
+
+    if context.gui.is_headless:
+        console.print(f"\n[bold]{window_title}[/]")
+        while True:
+            number = IntPrompt.ask(f"{message} ({minimum}-{maximum})", default=default)
+            if minimum <= number <= maximum:
+                return number
+            console.print(f"[red]Please choose a number between {minimum} and {maximum}.[/]")
+
+    window = Toplevel(context.gui.window)
+    chosen_number: int | None = None
+
+    def remove_window(event=None):
+        nonlocal window
+        window.destroy()
+        window = None
+
+    def current_number() -> int | None:
+        try:
+            number = int(spinbox.get())
+        except ValueError:
+            return None
+        return number if minimum <= number <= maximum else None
+
+    def update_description(*args):
+        number = current_number()
+        ok_button.state(["!disabled"] if number is not None else ["disabled"])
+        if describe is not None:
+            description.configure(text=describe(number) if number is not None else f"Between {minimum} and {maximum}")
+
+    def return_number(event=None):
+        nonlocal chosen_number
+        number = current_number()
+        if number is not None:
+            chosen_number = number
+            window.after(50, remove_window)
+
+    window.title(window_title)
+    window.protocol("WM_DELETE_WINDOW", remove_window)
+    window.bind("<Escape>", remove_window)
+    window.bind("<Return>", return_number)
+    window.resizable(False, False)
+
+    frame = ttk.Frame(window, padding=scaled(15))
+    frame.pack(fill="both", expand=True)
+
+    photo = None
+    if sprite is not None:
+        photo = PhotoImage(master=window, file=sprite)
+        if photo.width() < scaled(96):
+            photo = photo.zoom(max(1, scaled(96) // photo.width()))
+        ttk.Label(frame, image=photo).grid(row=0, column=0, rowspan=3, padx=(0, scaled(15)))
+
+    ttk.Label(frame, text=message, wraplength=scaled(260)).grid(row=0, column=1, sticky="W")
+
+    value = IntVar(master=window, value=default)
+    spinbox = ttk.Spinbox(frame, from_=minimum, to=maximum, increment=1, textvariable=value, width=8)
+    spinbox.grid(row=1, column=1, sticky="W", pady=scaled(8))
+    spinbox.bind("<KeyRelease>", update_description)
+    spinbox.configure(command=update_description)
+    value.trace_add("write", update_description)
+
+    description = ttk.Label(frame, text="")
+    description.grid(row=2, column=1, sticky="W")
+
+    ok_button = ttk.Button(frame, text="OK", command=return_number)
+    ok_button.grid(row=3, column=0, columnspan=2, pady=(scaled(12), 0))
+
+    update_description()
+    spinbox.focus_set()
+    spinbox.selection_range(0, "end")
+
+    while window is not None:
+        window.update_idletasks()
+        window.update()
+        time.sleep(1 / 60)
+
+    return chosen_number

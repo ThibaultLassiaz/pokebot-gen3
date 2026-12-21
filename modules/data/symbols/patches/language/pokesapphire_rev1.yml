@@ -600,3 +600,12 @@ EventScript_1C34A0:
   F: 0x81cb3c1
   I: 0x81c509c
   S: 0x81c80d1
+#--------------------------#
+#     Glass Workshop       #
+#--------------------------#
+# The glassblower's item menu, found by opening it in each language (its selected row,
+# gUnknown_0203925B, is at the English address)
+sub_810F118:
+  F: 0x810f614
+  I: 0x810f50c
+  S: 0x810f610

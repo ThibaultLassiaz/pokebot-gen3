@@ -539,6 +539,7 @@ def with_save_state(state_file_names: str | list[str]):
                         set_next_rng_seed(0xFFFF_FFFF)
                         mocked_ask_for_choice.side_effect = None
                         mocked_ask_for_choice_scroll.side_effect = None
+                        mocked_ask_for_number.side_effect = _default_number
                         # Some bot code uses `random`, seed it so that runs are reproducible
                         random.seed("/".join(Path(state_file_name).parts[-4:]))
                         test = generator_function(self, *args, **kwargs)
@@ -601,6 +602,15 @@ mocked_ask_for_choice_scroll = ask_for_choice_scroll_patcher.start()
 ask_for_confirmation_patcher = mock.patch("modules.gui.multi_select_window.ask_for_confirmation", return_value=True)
 mocked_ask_for_confirmation = ask_for_confirmation_patcher.start()
 
+
+def _default_number(message: str, minimum: int, maximum: int, default: int, *args, **kwargs) -> int:
+    return default
+
+
+# Number windows answer with the number they start with, unless a test chose one with `set_next_number()`
+ask_for_number_patcher = mock.patch("modules.gui.multi_select_window.ask_for_number", side_effect=_default_number)
+mocked_ask_for_number = ask_for_number_patcher.start()
+
 wait_for_unique_rng_value_patcher = mock.patch("modules.modes.util.wait_for_unique_rng_value")
 mocked_wait_for_unique_rng_value = wait_for_unique_rng_value_patcher.start()
 
@@ -629,6 +639,15 @@ def set_next_rng_seed(rng_seed: int) -> None:
 def set_next_choice(next_choice: str) -> None:
     mocked_ask_for_choice.side_effect = None
     mocked_ask_for_choice.return_value = next_choice
+
+
+def set_next_number(number: int) -> None:
+    """Makes number windows answer with `number`, or the highest number they allow if it's lower."""
+
+    def answer(message: str, minimum: int, maximum: int, *args, **kwargs) -> int:
+        return max(minimum, min(maximum, number))
+
+    mocked_ask_for_number.side_effect = answer
 
 
 def choose_option(*preferred_labels: str) -> None:

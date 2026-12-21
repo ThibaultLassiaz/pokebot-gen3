@@ -435,3 +435,11 @@ EventScript_1C34A0:
 # This English label is inside the Japanese EventScript_1C34A0 and hides it
 MtChimney_Text_1959D8:
   J: 0x0
+#--------------------------#
+#     Glass Workshop       #
+#--------------------------#
+# The glassblower's item menu and its selected row, found by opening the menu in each language
+sub_810F118:
+  J: 0x810a0f8
+gUnknown_0203925B:
+  J: 0x2038f53
