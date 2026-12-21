@@ -7,6 +7,7 @@ from tests.utility import (
     choose_option,
     master_test_states,
     mocked_ask_for_choice_scroll,
+    mocked_ask_for_number,
     set_next_number,
     use_unique_rng_values,
     with_frame_timeout,
@@ -199,14 +200,69 @@ class TestPuzzleSolver(BotTestCase):
         white_flutes = white_flute.count_owned()
         blue_flutes = blue_flute.count_owned()
         choose_option(blue_flute.name)
-        set_next_number(1)
+
+        # He gives it before the windows open, so that the room they offer is what is left after it
+        asked = {}
+
+        def answer(message, minimum, maximum, *args, **kwargs):
+            asked["white flutes"] = white_flute.count_owned()
+            asked["maximum"] = maximum
+            asked["room"] = blue_flute.room_for_more()
+            return 1
+
+        mocked_ask_for_number.side_effect = answer
 
         yield from self.run_puzzle_solver()
         self.assertRegex(context.message, "The glassblower made 1 Blue Flute!")
+        self.assertEqual(white_flutes + 1, asked["white flutes"])
+        self.assertEqual(min(99, asked["room"]), asked["maximum"])
         self.assertEqual(white_flutes + 1, white_flute.count_owned())
         self.assertEqual(blue_flutes + 1, blue_flute.count_owned())
         self.assertEqual(0, get_ashes())
         self.assertEqual(2, get_event_var("GLASS_WORKSHOP_STATE"))
+
+    @with_master_test_states(GLASS_WORKSHOP)
+    @with_frame_timeout(100)
+    def test_it_makes_nothing_while_an_item_left_with_the_glassblower_has_no_room_in_all_languages(self):
+        from modules.context import context
+        from modules.memory import get_event_var, set_event_var, write_to_save_block
+        from modules.modes.util.glass_workshop import (
+            ASHES_ONLY_LABEL,
+            GLASS_ITEMS,
+            MAX_ASHES,
+            ask_for_glass_workshop_goal,
+            get_ashes,
+            pick_up_waiting_glass_item,
+        )
+
+        # A Pretty Desk he made while the PC's desks were full, and they still are (10 Small Desks)
+        pretty_desk = next(item for item in GLASS_ITEMS if item.name == "Pretty Desk")
+        offset = pretty_desk.decoration_offsets[0] if context.rom.is_rs else pretty_desk.decoration_offsets[1]
+        write_to_save_block(bytes([DESKS[0]] * 10), 1, offset)
+        set_event_var("GLASS_WORKSHOP_STATE", 10 + pretty_desk.menu_index)
+        self.assertEqual(0, pretty_desk.room_for_more())
+
+        # It stays with him: the bot doesn't talk to him
+        yield from pick_up_waiting_glass_item()
+        self.assertEqual(10 + pretty_desk.menu_index, get_event_var("GLASS_WORKSHOP_STATE"))
+
+        # He gives it before making anything else, so only ashes can be chosen
+        mocked_ask_for_choice_scroll.side_effect = None
+        mocked_ask_for_choice_scroll.return_value = None
+        self.assertIsNone(ask_for_glass_workshop_goal())
+        choices = mocked_ask_for_choice_scroll.call_args.args[0]
+        for item, choice in zip(GLASS_ITEMS, choices):
+            self.assertFalse(choice.button_enable, choice.button_label)
+            # The console (headless mode) lists them too: picking one chooses nothing
+            mocked_ask_for_choice_scroll.return_value = choice.button_label
+            self.assertIsNone(ask_for_glass_workshop_goal(), choice.button_label)
+            if item.room_for_more() > 0:
+                self.assertEqual(f"{item.name}\nPretty Desk waiting", choice.button_label)
+            else:
+                self.assertEqual(f"{item.name}\n{'PC' if item.is_decoration else 'Bag'} full", choice.button_label)
+        self.assertEqual(ASHES_ONLY_LABEL, choices[-1].button_label)
+        self.assertEqual(get_ashes() < MAX_ASHES, choices[-1].button_enable)
+        yield
 
     @with_english_states("Emerald", "Ruby")
     @with_frame_timeout(60000)

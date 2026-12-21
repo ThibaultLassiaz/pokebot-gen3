@@ -183,7 +183,8 @@ ashes per lap), then talks to the glassblower and picks the item in his menu, on
 most 9999 ashes, so bigger orders are collected and made in several rounds. It switches to Manual mode once it is done.
 
 Items that your bag (or, for the chair and the desk, your PC's decorations) has no room for can't be chosen. If the
-glassblower still has an item he made earlier, when your bag was full, the bot picks it up first.
+glassblower still has an item he made earlier, when your bag was full, the bot picks it up before asking what
+to make. If there is still no room for it, he won't make anything else: only collecting ashes can be chosen.
 
 ### Requirements
 

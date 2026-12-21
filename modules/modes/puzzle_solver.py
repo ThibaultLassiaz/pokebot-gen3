@@ -18,7 +18,12 @@ from ._asserts import (
     assert_pokemon_in_party_slot,
 )
 from ._interface import BotMode, BotModeError
-from .util.glass_workshop import ask_for_glass_workshop_goal, get_ashes, work_for_glass_workshop_goal
+from .util.glass_workshop import (
+    ask_for_glass_workshop_goal,
+    get_ashes,
+    pick_up_waiting_glass_item,
+    work_for_glass_workshop_goal,
+)
 from .util import (
     follow_path,
     ensure_facing_direction,
@@ -611,6 +616,8 @@ class PuzzleSolverMode(BotMode):
             # Glass Workshop
             case MapRSE.ROUTE113_GLASS_WORKSHOP:
                 assert_item_exists_in_bag("Soot Sack", "This mode requires the Soot Sack to have been obtained.")
+                # Before asking: the item he gives takes room in the bag (or the PC)
+                yield from pick_up_waiting_glass_item()
                 goal = ask_for_glass_workshop_goal()
                 if goal is None:
                     context.message = "Nothing chosen for the glassblower to make."

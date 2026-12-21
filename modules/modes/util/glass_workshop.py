@@ -139,17 +139,30 @@ def _decoration_slots(item: GlassItem) -> bytes:
     return get_save_block(1, offset, 10)
 
 
+def waiting_glass_item() -> GlassItem | None:
+    """The item the glassblower made earlier and still holds, because the bag (or the PC) was full then."""
+    state = get_event_var("GLASS_WORKSHOP_STATE")
+    if state < STATE_ITEM_WAITING:
+        return None
+    index = state - STATE_ITEM_WAITING
+    return GLASS_ITEMS[index] if index < len(GLASS_ITEMS) else None
+
+
 def ask_for_glass_workshop_goal() -> GlassWorkshopGoal | None:
     """
     Asks which item the glassblower should make and how many, or how many ashes to collect.
-    Items the bag (or the PC) has no room for can't be chosen.
+    Items the bag (or the PC) has no room for can't be chosen. Call `pick_up_waiting_glass_item()` first: while he
+    still holds an item there is no room for, he makes nothing else.
     :return: The goal, or None if a window was closed.
     """
     ashes = get_ashes()
+    waiting = waiting_glass_item()
     choices = []
     for item in GLASS_ITEMS:
-        if item.room_for_more() > 0:
+        if item.room_for_more() > 0 and waiting is None:
             choices.append(Selection(f"{item.name}\n{item.price} ashes", item.sprite))
+        elif item.room_for_more() > 0:
+            choices.append(Selection(f"{item.name}\n{waiting.name} waiting", item.sprite, button_enable=False))
         else:
             where = "PC" if item.is_decoration else "Bag"
             choices.append(Selection(f"{item.name}\n{where} full", item.sprite, button_enable=False))
@@ -183,7 +196,7 @@ def ask_for_glass_workshop_goal() -> GlassWorkshopGoal | None:
         return GlassWorkshopGoal(None, target) if isinstance(target, int) else None
 
     item = next((item for item in GLASS_ITEMS if choice.startswith(f"{item.name}\n")), None)
-    if item is None or item.room_for_more() == 0:
+    if item is None or item.room_for_more() == 0 or waiting is not None:
         return None
 
     def describe(number: int) -> str:
@@ -330,6 +343,22 @@ def _leave_and_reenter_workshop() -> Generator:
 
 
 @debug.track
+def pick_up_waiting_glass_item() -> Generator:
+    """
+    Picks up the item the glassblower still holds from an earlier visit, if there is room for it now. Done before
+    asking what to make, so that the room the choice window counts is what is left once he has given it.
+    """
+    item = waiting_glass_item()
+    if item is None or item.room_for_more() == 0:
+        return
+    context.message = f"Picking up the {item.name} the glassblower made earlier..."
+    yield from _talk_to_glassblower()
+    yield from _wait_for_glassblower_to_finish()
+    if waiting_glass_item() is not None:
+        raise BotModeError(f"Could not pick up the {item.name} the glassblower made earlier.")
+
+
+@debug.track
 def _get_glassblower_ready() -> Generator:
     state = get_event_var("GLASS_WORKSHOP_STATE")
 
@@ -403,6 +432,9 @@ def work_for_glass_workshop_goal(goal: GlassWorkshopGoal) -> Generator:
         yield from collect_ashes(goal.quantity)
         context.message = f"Collected {get_ashes()} ashes!"
         return
+
+    # An item he still holds, or him not being ready yet, is dealt with before the bot spends time collecting ashes
+    yield from _get_glassblower_ready()
 
     item = goal.item
     made = 0
